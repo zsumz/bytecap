@@ -2,7 +2,7 @@
 schema = 1
 semantics = 1
 producer = "0.0.1"
-contract_sha256 = "839b48df7a45cd28d51ae93427159112a9878872519bb61e877b4c91276a0dc4"
+contract_sha256 = "d2bf8f4d653cda2fdb73cdd8d969cb45960ca09d78bd39c27e9ab351ea0669f6"
 ratchet = []
 
 [[package]]
@@ -32,7 +32,7 @@ sha256 = "a683bdf1fa550f0568228ea3f7cb7b4895aa6276a0533120f6bae9494baeb479"
 
 [[gate.input]]
 path = "Cargo.toml"
-sha256 = "66fe7ef386a09afbe2e0fb022388f4fc0b3caf4e3a11940faaadb0e5a0d2a392"
+sha256 = "d30d72071af9fda2e28c08f74ae1bd79f7211fed844a1c34620c6e3ddf0556f5"
 
 [[gate.input]]
 path = "README.md"
@@ -41,14 +41,6 @@ sha256 = "a151d567cf697a56d6dc8e47c575714278a63fe0d5bc6c8e67f5621491ac9038"
 [[gate.input]]
 path = "clippy.toml"
 sha256 = "2122f85d49f342df8bf22663c398b8b02fd39e7e520d721f000e24d757b84e32"
-
-[[gate.input]]
-path = "crates/bytecap/Cargo.toml"
-sha256 = "203384ce94ddbedcb214ce9f50df6c75b5cf1b41b17178b55f434828ccbe7538"
-
-[[gate.input]]
-path = "crates/bytecap/src/lib.rs"
-sha256 = "c11cd512b3a0ed11078ed7f09b3b770a1919710eef6962bfe44d9a0610f7425b"
 
 [[gate.input]]
 path = "rust-toolchain.toml"
@@ -60,11 +52,11 @@ sha256 = "45e07033c8cd89ed400ee4e96ec608e338e89822233abd6e56c85040ece66520"
 
 [[gate.input]]
 path = "scripts/guardrails.py"
-sha256 = "88ab0f84c292e02f5baade42434aa2a2c17d687f88ab52091fa0ca174759ea86"
+sha256 = "300048c7aff2ef4f4dc1ddc81368693e4613c11479097d1352b2160510bc8767"
 
 [[gate.input]]
 path = "scripts/package-check"
-sha256 = "648eac0cfb82fd3e4e28672bf7636b8d7addb4ecd16dce9d44ef04a71e0aab2d"
+sha256 = "2a0186da3a49366dd33f4f6401d9141151f78a85bb5c32d57f3dc1786716d000"
 
 [[gate.input]]
 path = "scripts/smoke-smoque"
@@ -73,6 +65,10 @@ sha256 = "1513b3a45118d045b438e603cae788cb4a3a5d13698368c5a80eb72e7da11f85"
 [[gate.input]]
 path = "smoke/package.smoke.mts"
 sha256 = "226a6d1abb336e3c1d94506933e3fa66481aa30c8373732e6d0b8ac04b9ee4f5"
+
+[[gate.input]]
+path = "src/lib.rs"
+sha256 = "c11cd512b3a0ed11078ed7f09b3b770a1919710eef6962bfe44d9a0610f7425b"
 
 [[gate]]
 name = "ci"

@@ -2,7 +2,7 @@ schema = 1
 adapters = ["rust"]
 
 [repository]
-roots = ["crates"]
+roots = ["."]
 workspace_members = "exact"
 nested_git = "deny"
 submodules = "deny"
@@ -22,8 +22,7 @@ inputs = [
   "clippy.toml",
   "Cargo.toml",
   "Cargo.lock",
-  "crates/bytecap/Cargo.toml",
-  "crates/bytecap/src/lib.rs",
+  "src/lib.rs",
   "README.md",
 ]
 reason = "The repository's canonical local qualification entrypoint."
@@ -42,8 +41,8 @@ title = "Exact-limit success requires an observed EOF"
 status = "enforced"
 document = "README.md#contract"
 evidence = [
-  "rust-test:crates/bytecap/src/sync_read_test.rs::exact_limit_requires_a_real_eof_read",
-  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_read_accepts_exact_input_after_eof_probe",
+  "rust-test:src/sync_read_test.rs::exact_limit_requires_a_real_eof_read",
+  "rust-test:src/tokio_read_test.rs::async_read_accepts_exact_input_after_eof_probe",
   "gate:ci",
 ]
 
@@ -53,8 +52,8 @@ title = "Overflow probes are never written to destinations"
 status = "enforced"
 document = "README.md#copy"
 evidence = [
-  "rust-test:crates/bytecap/src/sync_copy_test.rs::overflow_probe_is_never_written",
-  "rust-test:crates/bytecap/src/tokio_copy_test.rs::async_copy_never_writes_the_probe_byte",
+  "rust-test:src/sync_copy_test.rs::overflow_probe_is_never_written",
+  "rust-test:src/tokio_copy_test.rs::async_copy_never_writes_the_probe_byte",
   "gate:ci",
 ]
 
@@ -64,8 +63,8 @@ title = "Byte limits take precedence over UTF-8 validation"
 status = "enforced"
 document = "README.md#errors"
 evidence = [
-  "rust-test:crates/bytecap/src/sync_read_test.rs::size_is_enforced_before_utf8_validation",
-  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_string_checks_size_before_utf8",
+  "rust-test:src/sync_read_test.rs::size_is_enforced_before_utf8_validation",
+  "rust-test:src/tokio_read_test.rs::async_string_checks_size_before_utf8",
   "gate:ci",
 ]
 
@@ -75,9 +74,9 @@ title = "Synchronous and asynchronous EOF probes share one classification"
 status = "enforced"
 document = "README.md#contract"
 evidence = [
-  "rust-test:crates/bytecap/src/io_contract_test.rs::probe_observation_distinguishes_eof_overflow_and_invalid_counts",
-  "rust-test:crates/bytecap/src/sync_read_test.rs::interrupted_exact_limit_probe_is_retried",
-  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_exact_limit_probe_retries_pending_and_interrupted",
+  "rust-test:src/io_contract_test.rs::probe_observation_distinguishes_eof_overflow_and_invalid_counts",
+  "rust-test:src/sync_read_test.rs::interrupted_exact_limit_probe_is_retried",
+  "rust-test:src/tokio_read_test.rs::async_exact_limit_probe_retries_pending_and_interrupted",
   "gate:ci",
 ]
 
@@ -87,9 +86,9 @@ title = "Malformed I/O progress cannot cross a checked slice boundary"
 status = "enforced"
 document = "README.md#contract"
 evidence = [
-  "rust-test:crates/bytecap/src/sync_read_test.rs::misbehaving_reader_count_is_rejected_before_buffer_access",
-  "rust-test:crates/bytecap/src/sync_copy_test.rs::misbehaving_writer_count_is_rejected",
-  "rust-test:crates/bytecap/src/tokio_copy_test.rs::async_copy_rejects_a_writer_that_overreports_progress",
+  "rust-test:src/sync_read_test.rs::misbehaving_reader_count_is_rejected_before_buffer_access",
+  "rust-test:src/sync_copy_test.rs::misbehaving_writer_count_is_rejected",
+  "rust-test:src/tokio_copy_test.rs::async_copy_rejects_a_writer_that_overreports_progress",
   "gate:ci",
 ]
 
@@ -196,10 +195,10 @@ external = "locked"
 
 [[scope]]
 name = "bounded-io-library-boundary"
-include = ["crates/bytecap/src/**"]
+include = ["src/**"]
 exclude = [
-  "crates/bytecap/src/**/*_test.rs",
-  "crates/bytecap/src/test_support.rs",
+  "src/**/*_test.rs",
+  "src/test_support.rs",
 ]
 reason = "The production library performs caller-supplied I/O without acquiring process capabilities."
 

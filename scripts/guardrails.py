@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-CRATE = ROOT / "crates" / "bytecap"
+SOURCE = ROOT / "src"
 MAX_IMPLEMENTATION_LINES = 300
 MAX_FACADE_LINES = 120
 MAX_RUST_WIDTH = 100
@@ -53,11 +53,9 @@ def required_files(checks: Checks) -> None:
         "LICENSE",
         "README.md",
         "bytecap-logo.svg",
-        "crates/bytecap/Cargo.toml",
-        "crates/bytecap/LICENSE",
-        "crates/bytecap/src/io_contract.rs",
-        "crates/bytecap/src/io_contract_test.rs",
-        "crates/bytecap/src/lib.rs",
+        "src/io_contract.rs",
+        "src/io_contract_test.rs",
+        "src/lib.rs",
         "rust-toolchain.toml",
         "scripts/check",
         "scripts/guardrails.py",
@@ -86,7 +84,7 @@ def check_workspace(checks: Checks) -> None:
         "documentation": "https://docs.rs/bytecap",
     }
     checks.require(workspace.get("resolver") == "3", "workspace resolver must be 3")
-    checks.require(workspace.get("members") == ["crates/bytecap"], "unexpected workspace members")
+    checks.require("members" not in workspace, "the root package must be the sole workspace member")
     checks.require(
         workspace.get("package") == expected_package,
         "workspace package metadata drift",
@@ -102,7 +100,7 @@ def check_workspace(checks: Checks) -> None:
     for lint in ["dbg_macro", "expect_used", "panic", "todo", "unimplemented", "unwrap_used"]:
         checks.require(clippy.get(lint) == "deny", f"Clippy lint {lint} must remain denied")
 
-    crate = load_toml(CRATE / "Cargo.toml")
+    crate = manifest
     package = crate.get("package", {})
     inherited = [
         "version",
@@ -129,6 +127,11 @@ def check_workspace(checks: Checks) -> None:
         package.get("categories") == ["asynchronous", "network-programming", "filesystem"],
         "package category drift",
     )
+    checks.require(
+        package.get("include")
+        == ["Cargo.lock", "Cargo.toml", "LICENSE", "README.md", "src/**/*.rs"],
+        "package include policy drift",
+    )
     for key in inherited:
         checks.require(
             package.get(key) == {"workspace": True},
@@ -153,6 +156,7 @@ def check_workspace(checks: Checks) -> None:
             "description",
             "keywords",
             "categories",
+            "include",
             "metadata",
         },
         "package manifest contains unexpected controls",
@@ -167,7 +171,7 @@ def check_workspace(checks: Checks) -> None:
     )
     checks.require(crate.get("lints") == {"workspace": True}, "crate lints must be inherited")
     checks.require(
-        set(crate) == {"package", "features", "dependencies", "lints"},
+        set(crate) == {"workspace", "package", "features", "dependencies", "lints"},
         "crate manifest contains unexpected top-level tables",
     )
 
@@ -204,6 +208,7 @@ def check_toolchain(checks: Checks) -> None:
 
 def check_repository(checks: Checks) -> None:
     checks.require(not (ROOT / ".gitmodules").exists(), "Git submodules are not permitted")
+    checks.require(not (ROOT / "crates").exists(), "single-package source must live at the root")
     for path in ROOT.rglob(".git"):
         checks.require(path == ROOT / ".git", f"nested Git metadata: {relative(path)}")
     for path in ROOT.rglob("*"):
@@ -226,10 +231,6 @@ def check_repository(checks: Checks) -> None:
         )
     for name in [".cargo/config", ".cargo/config.toml", ".cargo/audit.toml"]:
         checks.require(not (ROOT / name).exists(), f"repository-local Cargo config: {name}")
-    checks.require(
-        (ROOT / "LICENSE").read_bytes() == (CRATE / "LICENSE").read_bytes(),
-        "crate and repository license files differ",
-    )
 
 
 def check_text(checks: Checks, path: Path) -> None:
@@ -242,7 +243,7 @@ def check_text(checks: Checks, path: Path) -> None:
 
 
 def rust_files() -> list[Path]:
-    return sorted(CRATE.rglob("*.rs"))
+    return sorted(SOURCE.rglob("*.rs"))
 
 
 def check_rust(checks: Checks) -> None:
@@ -284,11 +285,11 @@ def check_rust(checks: Checks) -> None:
 
 
 def check_modules(checks: Checks) -> None:
-    facade = (CRATE / "src" / "lib.rs").read_text(encoding="utf-8")
+    facade = (SOURCE / "lib.rs").read_text(encoding="utf-8")
     declarations = set(re.findall(r"^(?:pub )?mod ([a-zA-Z0-9_]+);$", facade, re.MULTILINE))
     expected = {
         path.stem
-        for path in (CRATE / "src").glob("*.rs")
+        for path in SOURCE.glob("*.rs")
         if path.name != "lib.rs"
     }
     checks.require(declarations == expected, "lib.rs module declarations do not match source files")
@@ -296,7 +297,7 @@ def check_modules(checks: Checks) -> None:
 
 def check_contract(checks: Checks) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    library = (CRATE / "src" / "lib.rs").read_text(encoding="utf-8")
+    library = (SOURCE / "lib.rs").read_text(encoding="utf-8")
     checks.require(
         "Byte-bounded I/O that rejects oversized inputs instead of truncating them." in readme,
         "README tagline drift",
