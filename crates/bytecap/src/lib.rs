@@ -1,4 +1,22 @@
-//! Byte-bounded terminal I/O primitives.
+//! Byte-bounded terminal I/O that rejects oversized inputs instead of truncating them.
+//!
+//! Success proves that the reader reported EOF after producing no more than the configured
+//! inclusive byte limit. When the limit is filled exactly, bytecap performs one additional read
+//! into a one-byte buffer. EOF means the input fits; a byte means it is oversized. The probe byte
+//! is consumed but never returned or written.
+//!
+//! The default build provides synchronous [`read_to_end`], [`read_to_string`], and [`copy`]
+//! operations without runtime dependencies. Enable the `tokio` feature for matching asynchronous
+//! operations in [`tokio`].
+//!
+//! # Example
+//!
+//! ```
+//! let bytes = bytecap::read_to_end(&b"abc"[..], 3)?;
+//! assert_eq!(bytes, b"abc");
+//!
+//! # Ok::<(), bytecap::Error>(())
+//! ```
 #![deny(missing_docs)]
 
 mod budget;
