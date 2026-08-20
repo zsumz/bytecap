@@ -79,3 +79,6 @@ cargo check \
   --locked \
   --offline \
   --target-dir "$package_tmp/target"
+
+BYTECAP_PACKAGE="$package_dir" \
+  scripts/smoke-smoque smoke/package.smoke.mts --ci

@@ -15,6 +15,8 @@ path = "scripts/check"
 inputs = [
   "scripts/guardrails.py",
   "scripts/package-check",
+  "scripts/smoke-smoque",
+  "smoke/package.smoke.mts",
   "rust-toolchain.toml",
   "rustfmt.toml",
   "clippy.toml",

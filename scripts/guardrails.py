@@ -62,6 +62,8 @@ def required_files(checks: Checks) -> None:
         "scripts/check",
         "scripts/guardrails.py",
         "scripts/package-check",
+        "scripts/smoke-smoque",
+        "smoke/package.smoke.mts",
         "zrail.lock",
         "zrail.toml",
     ]
@@ -212,7 +214,12 @@ def check_repository(checks: Checks) -> None:
                 path.resolve(strict=True).relative_to(ROOT)
             except (FileNotFoundError, ValueError):
                 checks.require(False, f"symlink escapes or is broken: {relative(path)}")
-    for name in ["scripts/check", "scripts/guardrails.py", "scripts/package-check"]:
+    for name in [
+        "scripts/check",
+        "scripts/guardrails.py",
+        "scripts/package-check",
+        "scripts/smoke-smoque",
+    ]:
         checks.require(
             bool((ROOT / name).stat().st_mode & stat.S_IXUSR),
             f"{name} must be executable",

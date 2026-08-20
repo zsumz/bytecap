@@ -2,7 +2,7 @@
 schema = 1
 semantics = 1
 producer = "0.0.1"
-contract_sha256 = "5d33ab042033a2012063afd16fb53d54713a47d60805caa09aeeb9892a27a50a"
+contract_sha256 = "839b48df7a45cd28d51ae93427159112a9878872519bb61e877b4c91276a0dc4"
 ratchet = []
 
 [[package]]
@@ -60,16 +60,24 @@ sha256 = "45e07033c8cd89ed400ee4e96ec608e338e89822233abd6e56c85040ece66520"
 
 [[gate.input]]
 path = "scripts/guardrails.py"
-sha256 = "8a5665d77fd78c3b7b0d102d1186ee8f6a96d776d96405a3b3985925ec405a19"
+sha256 = "88ab0f84c292e02f5baade42434aa2a2c17d687f88ab52091fa0ca174759ea86"
 
 [[gate.input]]
 path = "scripts/package-check"
-sha256 = "ac0c91a366f66435f5f20fd50b8e19daf6cf8e28cb3ca0df62d11170dcf5577f"
+sha256 = "648eac0cfb82fd3e4e28672bf7636b8d7addb4ecd16dce9d44ef04a71e0aab2d"
+
+[[gate.input]]
+path = "scripts/smoke-smoque"
+sha256 = "1513b3a45118d045b438e603cae788cb4a3a5d13698368c5a80eb72e7da11f85"
+
+[[gate.input]]
+path = "smoke/package.smoke.mts"
+sha256 = "226a6d1abb336e3c1d94506933e3fa66481aa30c8373732e6d0b8ac04b9ee4f5"
 
 [[gate]]
 name = "ci"
 path = ".github/workflows/ci.yml"
-sha256 = "0bcd9eca0f8228caff997d4c80a774008cfc1b84ce68f544b218f2a3bfef7fda"
+sha256 = "e13b3b0dd1bb00fb0eefab26d6349f6ebded9d0d524e9c97a1e7e7961ebabf5e"
 
 [[gate.input]]
 path = ".github/actions/setup-rust/action.yml"
