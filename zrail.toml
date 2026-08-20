@@ -1,0 +1,205 @@
+schema = 1
+adapters = ["rust"]
+
+[repository]
+roots = ["crates"]
+workspace_members = "exact"
+nested_git = "deny"
+submodules = "deny"
+symlinks = "inside"
+
+[[gate]]
+name = "check"
+kind = "local"
+path = "scripts/check"
+inputs = [
+  "scripts/guardrails.py",
+  "scripts/package-check",
+  "rust-toolchain.toml",
+  "rustfmt.toml",
+  "clippy.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "crates/bytecap/Cargo.toml",
+  "crates/bytecap/src/lib.rs",
+  "README.md",
+]
+reason = "The repository's canonical local qualification entrypoint."
+
+[[gate]]
+name = "ci"
+kind = "ci"
+path = ".github/workflows/ci.yml"
+inputs = [".github/actions/setup-rust/action.yml"]
+requires = ["check"]
+reason = "Hosted qualification runs the canonical gate, portable tests, and the MSRV check."
+
+[[invariant]]
+id = "LIMIT-01"
+title = "Exact-limit success requires an observed EOF"
+status = "enforced"
+document = "README.md#contract"
+evidence = [
+  "rust-test:crates/bytecap/src/sync_read_test.rs::exact_limit_requires_a_real_eof_read",
+  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_read_accepts_exact_input_after_eof_probe",
+  "gate:ci",
+]
+
+[[invariant]]
+id = "COPY-01"
+title = "Overflow probes are never written to destinations"
+status = "enforced"
+document = "README.md#copy"
+evidence = [
+  "rust-test:crates/bytecap/src/sync_copy_test.rs::overflow_probe_is_never_written",
+  "rust-test:crates/bytecap/src/tokio_copy_test.rs::async_copy_never_writes_the_probe_byte",
+  "gate:ci",
+]
+
+[[invariant]]
+id = "ERROR-01"
+title = "Byte limits take precedence over UTF-8 validation"
+status = "enforced"
+document = "README.md#errors"
+evidence = [
+  "rust-test:crates/bytecap/src/sync_read_test.rs::size_is_enforced_before_utf8_validation",
+  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_string_checks_size_before_utf8",
+  "gate:ci",
+]
+
+[[invariant]]
+id = "PROBE-01"
+title = "Synchronous and asynchronous EOF probes share one classification"
+status = "enforced"
+document = "README.md#contract"
+evidence = [
+  "rust-test:crates/bytecap/src/io_contract_test.rs::probe_observation_distinguishes_eof_overflow_and_invalid_counts",
+  "rust-test:crates/bytecap/src/sync_read_test.rs::interrupted_exact_limit_probe_is_retried",
+  "rust-test:crates/bytecap/src/tokio_read_test.rs::async_exact_limit_probe_retries_pending_and_interrupted",
+  "gate:ci",
+]
+
+[[invariant]]
+id = "IO-01"
+title = "Malformed I/O progress cannot cross a checked slice boundary"
+status = "enforced"
+document = "README.md#contract"
+evidence = [
+  "rust-test:crates/bytecap/src/sync_read_test.rs::misbehaving_reader_count_is_rejected_before_buffer_access",
+  "rust-test:crates/bytecap/src/sync_copy_test.rs::misbehaving_writer_count_is_rejected",
+  "rust-test:crates/bytecap/src/tokio_copy_test.rs::async_copy_rejects_a_writer_that_overreports_progress",
+  "gate:ci",
+]
+
+[dependencies]
+mode = "locked"
+unassigned_packages = "deny"
+cycles = "deny"
+
+[[dependencies.crate_root]]
+package = "tokio"
+root = "tokio"
+reason = "The optional Tokio package supplies only the core asynchronous I/O traits."
+[dependencies.crate_root.source]
+kind = "registry"
+requirement = "1.53.1"
+
+[source.rust]
+module_docs = "required"
+facades = "declarative"
+entrypoints = "declarative"
+tests = "sibling"
+
+[source.rust.macros]
+mode = "deny-unreviewed"
+
+[[source.rust.macros.allow]]
+name = "Clone"
+reason = "Value errors use Rust's built-in Clone derive."
+
+[[source.rust.macros.allow]]
+name = "Copy"
+reason = "The limit error is a small copyable value."
+
+[[source.rust.macros.allow]]
+name = "Debug"
+reason = "All state and errors expose standard debug formatting."
+
+[[source.rust.macros.allow]]
+name = "Default"
+reason = "Test-only writers use a transparent default state."
+
+[[source.rust.macros.allow]]
+name = "Eq"
+reason = "Limit values have exact equality semantics."
+
+[[source.rust.macros.allow]]
+name = "PartialEq"
+reason = "Limit values have exact equality semantics."
+
+[[source.rust.macros.allow]]
+name = "assert"
+reason = "Tests use standard assertions."
+
+[[source.rust.macros.allow]]
+name = "assert_eq"
+reason = "Tests use standard equality assertions."
+
+[[source.rust.macros.allow]]
+name = "format"
+reason = "Defensive I/O diagnostics include observed and offered byte counts."
+
+[[source.rust.macros.allow]]
+name = "matches"
+reason = "Tests use standard pattern matching assertions."
+
+[[source.rust.macros.allow]]
+name = "vec"
+reason = "Tests construct bounded byte fixtures."
+
+[[source.rust.macros.allow]]
+name = "write"
+reason = "Error display implementations use Rust's standard formatter macro."
+
+[source.rust.hygiene]
+unsafe = "deny"
+lint_suppressions = "deny"
+deny_methods = ["unwrap", "expect"]
+deny_macros = ["panic", "todo", "unimplemented", "unreachable", "dbg"]
+
+[source.rust.size.facade]
+target = 80
+hard = 120
+
+[source.rust.size.implementation]
+target = 240
+hard = 300
+
+[source.rust.size.test]
+target = 300
+hard = 300
+
+[source.rust.size.auxiliary]
+target = 300
+hard = 300
+
+[[layer]]
+name = "library"
+packages = ["bytecap"]
+may_depend_on = []
+reason = "A single focused library with one optional runtime-trait dependency."
+
+[layer.dependencies]
+external = "locked"
+
+[[scope]]
+name = "bounded-io-library-boundary"
+include = ["crates/bytecap/src/**"]
+exclude = [
+  "crates/bytecap/src/**/*_test.rs",
+  "crates/bytecap/src/test_support.rs",
+]
+reason = "The production library performs caller-supplied I/O without acquiring process capabilities."
+
+[scope.symbols]
+deny = ["std::fs", "std::net", "std::process", "std::thread"]

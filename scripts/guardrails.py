@@ -62,6 +62,7 @@ def required_files(checks: Checks) -> None:
         "scripts/check",
         "scripts/guardrails.py",
         "scripts/package-check",
+        "zrail.toml",
     ]
     for name in names:
         checks.require((ROOT / name).is_file(), f"missing required file {name}")
