@@ -14,7 +14,7 @@ use std::{
 };
 
 #[cfg(feature = "tokio")]
-use ::tokio::io::{AsyncRead, ReadBuf};
+use ::tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum ReadStep {
@@ -112,6 +112,8 @@ pub(crate) enum WriteStep {
     Interrupted,
     Error(io::ErrorKind),
     Zero,
+    #[cfg(feature = "tokio")]
+    Pending,
 }
 
 #[derive(Debug, Default)]
@@ -152,6 +154,8 @@ impl ScriptedWriter {
             WriteStep::Interrupted => Err(io::Error::from(io::ErrorKind::Interrupted)),
             WriteStep::Error(kind) => Err(io::Error::from(kind)),
             WriteStep::Zero => Ok(0),
+            #[cfg(feature = "tokio")]
+            WriteStep::Pending => Err(io::Error::from(io::ErrorKind::WouldBlock)),
         }
     }
 }
@@ -164,6 +168,31 @@ impl Write for ScriptedWriter {
     fn flush(&mut self) -> io::Result<()> {
         self.flushes = self.flushes.saturating_add(1);
         Ok(())
+    }
+}
+
+#[cfg(feature = "tokio")]
+impl AsyncWrite for ScriptedWriter {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        context: &mut Context<'_>,
+        input: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        if matches!(self.steps.front(), Some(WriteStep::Pending)) {
+            let _ = self.steps.pop_front();
+            context.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+        Poll::Ready(self.write_next(input))
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+        self.flushes = self.flushes.saturating_add(1);
+        Poll::Ready(Ok(()))
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Poll::Ready(Ok(()))
     }
 }
 

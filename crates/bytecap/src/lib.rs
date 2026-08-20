@@ -31,4 +31,6 @@ mod sync_read_test;
 #[cfg(test)]
 mod test_support;
 #[cfg(all(test, feature = "tokio"))]
+mod tokio_copy_test;
+#[cfg(all(test, feature = "tokio"))]
 mod tokio_read_test;
