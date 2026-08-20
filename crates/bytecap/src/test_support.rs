@@ -5,12 +5,25 @@ use std::{
     io::{self, Read, Write},
 };
 
+#[cfg(feature = "tokio")]
+use std::{
+    future::Future,
+    pin::Pin,
+    task::{Context, Poll, Waker},
+    thread,
+};
+
+#[cfg(feature = "tokio")]
+use ::tokio::io::{AsyncRead, ReadBuf};
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum ReadStep {
     Bytes(usize),
     Interrupted,
     Error(io::ErrorKind),
     Eof,
+    #[cfg(feature = "tokio")]
+    Pending,
 }
 
 #[derive(Debug)]
@@ -57,6 +70,8 @@ impl ScriptedReader {
             ReadStep::Interrupted => Err(io::Error::from(io::ErrorKind::Interrupted)),
             ReadStep::Error(kind) => Err(io::Error::from(kind)),
             ReadStep::Eof => Ok(0),
+            #[cfg(feature = "tokio")]
+            ReadStep::Pending => Err(io::Error::from(io::ErrorKind::WouldBlock)),
         }
     }
 }
@@ -64,6 +79,30 @@ impl ScriptedReader {
 impl Read for ScriptedReader {
     fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
         self.read_next(output)
+    }
+}
+
+#[cfg(feature = "tokio")]
+impl AsyncRead for ScriptedReader {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        context: &mut Context<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        if matches!(self.steps.front(), Some(ReadStep::Pending)) {
+            let _ = self.steps.pop_front();
+            self.reads = self.reads.saturating_add(1);
+            context.waker().wake_by_ref();
+            return Poll::Pending;
+        }
+        let output = buffer.initialize_unfilled();
+        match self.read_next(output) {
+            Ok(read) => {
+                buffer.advance(read);
+                Poll::Ready(Ok(()))
+            }
+            Err(error) => Poll::Ready(Err(error)),
+        }
     }
 }
 
@@ -125,5 +164,20 @@ impl Write for ScriptedWriter {
     fn flush(&mut self) -> io::Result<()> {
         self.flushes = self.flushes.saturating_add(1);
         Ok(())
+    }
+}
+
+#[cfg(feature = "tokio")]
+pub(crate) fn block_on<F>(future: F) -> F::Output
+where
+    F: Future,
+{
+    let mut context = Context::from_waker(Waker::noop());
+    let mut future = Box::pin(future);
+    loop {
+        match future.as_mut().poll(&mut context) {
+            Poll::Ready(output) => return output,
+            Poll::Pending => thread::yield_now(),
+        }
     }
 }

@@ -7,6 +7,12 @@ mod error;
 mod io_contract;
 mod sync_io;
 
+#[cfg(feature = "tokio")]
+mod tokio_io;
+
+#[cfg(feature = "tokio")]
+pub mod tokio;
+
 pub use error::{Error, LimitExceeded};
 pub use sync_io::{copy, read_to_end, read_to_string};
 
@@ -24,3 +30,5 @@ mod sync_copy_test;
 mod sync_read_test;
 #[cfg(test)]
 mod test_support;
+#[cfg(all(test, feature = "tokio"))]
+mod tokio_read_test;
