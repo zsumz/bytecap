@@ -30,13 +30,11 @@ cargo test --workspace --all-features --locked --offline
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps --locked --offline
 scripts/package-check
 
-if [[ -f zrail.lock ]]; then
-  if ! command -v zrail >/dev/null 2>&1; then
-    echo "zrail.lock exists but zrail is not installed" >&2
-    exit 127
-  fi
-  zrail check
+if ! command -v zrail >/dev/null 2>&1; then
+  echo "zrail is required for the full repository check" >&2
+  exit 127
 fi
+zrail check
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git diff --check

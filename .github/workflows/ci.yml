@@ -44,6 +44,9 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
 
+      - name: Install zrail
+        run: cargo install zrail --version 0.0.1 --locked
+
       - name: Fetch locked dependencies
         run: cargo fetch --locked
 
