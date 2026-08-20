@@ -1,0 +1,27 @@
+[package]
+name = "bytecap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+readme.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Byte-bounded I/O that rejects oversized inputs instead of truncating them."
+keywords = ["io", "bytes", "limit", "security", "tokio"]
+categories = ["asynchronous", "network-programming", "filesystem"]
+
+[features]
+default = []
+tokio = ["dep:tokio"]
+
+[dependencies]
+tokio = { workspace = true, optional = true }
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
