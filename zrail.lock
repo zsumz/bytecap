@@ -36,7 +36,7 @@ sha256 = "66fe7ef386a09afbe2e0fb022388f4fc0b3caf4e3a11940faaadb0e5a0d2a392"
 
 [[gate.input]]
 path = "README.md"
-sha256 = "12d63a74786691f5329166b724b140ee650fc8ad555b0c402838b4f4995e6094"
+sha256 = "a151d567cf697a56d6dc8e47c575714278a63fe0d5bc6c8e67f5621491ac9038"
 
 [[gate.input]]
 path = "clippy.toml"

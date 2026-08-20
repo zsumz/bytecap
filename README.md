@@ -4,24 +4,11 @@
 
 <p align="center"><strong>Byte-bounded I/O that rejects oversized inputs instead of truncating them.</strong></p>
 
-<p align="center">
-  Complete synchronous and Tokio reads with inclusive limits, one-byte EOF
-  probes, and explicit failure semantics.
-</p>
+bytecap reads or copies a stream only when the complete input fits. If another
+byte exists after the limit, it returns an error. Oversized input never becomes
+a successful truncated value.
 
-<p align="center">
-  <a href="#install">Install</a>
-  <span> · </span>
-  <a href="#start">Start</a>
-  <span> · </span>
-  <a href="#contract">Contract</a>
-  <span> · </span>
-  <a href="#tokio">Tokio</a>
-  <span> · </span>
-  <a href="#development">Development</a>
-</p>
-
-<br />
+Rust 1.96 or newer is required. The default build has no runtime dependencies.
 
 ## Install
 
@@ -29,21 +16,15 @@
 cargo add bytecap
 ```
 
-Rust 1.96 or newer is required. The default build has no runtime dependencies.
-
 ## Start
 
 ```rust
-let bytes = bytecap::read_to_end(&b"hello"[..], 5)?;
-let text = bytecap::read_to_string(&b"world"[..], 5)?;
+let body = bytecap::read_to_end(&b"hello"[..], 5)?;
+assert_eq!(body, b"hello");
 
-let mut destination = Vec::new();
-let copied = bytecap::copy(&b"bounded"[..], &mut destination, 7)?;
-
-assert_eq!(bytes, b"hello");
-assert_eq!(text, "world");
-assert_eq!(copied, 7);
-assert_eq!(destination, b"bounded");
+let mut output = Vec::new();
+bytecap::copy(&b"world"[..], &mut output, 5)?;
+assert_eq!(output, b"world");
 # Ok::<(), bytecap::Error>(())
 ```
 
@@ -56,39 +37,29 @@ producing no more than the configured number of bytes.
 | ---: | ---: | --- |
 | `0` | `0` | success |
 | less than `N` | `N` | success |
-| exactly `N` | `N` | success after an EOF probe |
+| exactly `N` | `N` | success after an EOF check |
 | greater than `N` | `N` | `Error::LimitExceeded` |
 
 After accepting exactly `N` bytes, bytecap performs one read into a one-byte
-buffer. EOF means the input fits. A byte means the input is oversized. The
-probe byte is consumed but never returned or written. Interrupted reads are
-retried; another probe error is returned as `Error::Read`.
+buffer. EOF means the input fits. A byte means it is too large. The probe byte
+is consumed but never returned or written.
 
-## Copy
+### Copy
 
-`copy` never writes more than the configured limit and never writes the
-overflow probe byte. It handles partial writes and interrupted I/O, but does
-not flush or shut down the writer.
+`copy` handles partial writes and interrupted I/O. It does not flush or shut
+down the writer. An error may leave a written prefix behind, so use a temporary
+destination when output must be all-or-nothing.
 
-An error may leave a successfully written prefix in the destination. A writer
-failure may also leave the reader ahead of that prefix by the unwritten part of
-the current bounded chunk. Use a transactional destination when partial output
-is unacceptable.
+### Errors
 
-## Errors
-
-Failures are reported in observation order:
-
-1. allocation, read, and write failures;
-2. EOF or overflow after the inclusive limit is filled;
-3. UTF-8 validation after complete bounded input is established.
-
-Oversized invalid UTF-8 therefore returns `Error::LimitExceeded`. Invalid
-UTF-8 within the limit returns `Error::InvalidUtf8`.
+Errors keep their observation order: allocation, read, and write failures are
+returned when encountered; the EOF probe then decides fit or overflow; UTF-8
+validation runs last. Oversized invalid UTF-8 therefore reports
+`Error::LimitExceeded`.
 
 ## Tokio
 
-Enable the `tokio` feature for matching asynchronous operations:
+Enable the `tokio` feature for the same contract over asynchronous I/O:
 
 ```toml
 [dependencies]
@@ -100,31 +71,21 @@ let body = bytecap::tokio::read_to_end(stream, 8 * 1024 * 1024).await?;
 ```
 
 The feature uses Tokio's core I/O traits and does not require a runtime handle
-or the `io-util` extension traits. Dropping an in-progress future may leave a
-borrowed reader advanced and a borrowed writer containing a prefix.
+or `io-util`. Cancelling an operation may leave a reader advanced or a writer
+containing a prefix.
 
-## Scope
-
-bytecap provides terminal byte-bounded operations. It is not a timeout, rate
-limit, compression-ratio limit, process-wide memory limit, or streaming reader
-adapter. Success proves the EOF observed during the operation; a mutable source
-may produce more data later.
+bytecap is not a timeout, rate limit, compression-ratio limit, process-wide
+memory limit, or streaming reader adapter.
 
 ## Development
 
 ```sh
 scripts/check
-```
-
-The canonical gate runs architecture checks, formatting, Clippy, default and
-all-feature tests, rustdoc, and package verification entirely offline after
-dependencies are available.
-
-Architecture changes are reviewed with:
-
-```sh
 zrail diff --base HEAD --deny-grants
 ```
+
+The canonical gate checks architecture, formatting, Clippy, tests, rustdoc, and
+the packaged crate.
 
 ## License
 

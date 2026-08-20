@@ -31,6 +31,6 @@
     </g>
     <text class="wordmark" x="266" y="174">bytecap</text>
     <rect x="271" y="220" width="64" height="5" rx="2.5" fill="#E85A35"/>
-    <text class="tagline" x="360" y="229">BOUNDED INPUT, PROVEN COMPLETE</text>
+    <text class="tagline" x="360" y="229">HARD BYTE LIMITS, NO TRUNCATION</text>
   </g>
 </svg>
