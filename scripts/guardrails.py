@@ -45,6 +45,9 @@ def load_toml(path: Path) -> dict[str, Any]:
 
 def required_files(checks: Checks) -> None:
     names = [
+        ".github/actions/setup-rust/action.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/security.yml",
         "Cargo.lock",
         "Cargo.toml",
         "LICENSE",
