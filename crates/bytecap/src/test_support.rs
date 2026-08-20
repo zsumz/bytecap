@@ -2,7 +2,7 @@
 
 use std::{
     collections::VecDeque,
-    io::{self, Read},
+    io::{self, Read, Write},
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -64,5 +64,66 @@ impl ScriptedReader {
 impl Read for ScriptedReader {
     fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
         self.read_next(output)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum WriteStep {
+    Bytes(usize),
+    Interrupted,
+    Error(io::ErrorKind),
+    Zero,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct ScriptedWriter {
+    output: Vec<u8>,
+    flushes: usize,
+    steps: VecDeque<WriteStep>,
+}
+
+impl ScriptedWriter {
+    pub(crate) fn new(steps: impl IntoIterator<Item = WriteStep>) -> Self {
+        Self {
+            output: Vec::new(),
+            flushes: 0,
+            steps: steps.into_iter().collect(),
+        }
+    }
+
+    pub(crate) fn output(&self) -> &[u8] {
+        &self.output
+    }
+
+    pub(crate) fn flushes(&self) -> usize {
+        self.flushes
+    }
+
+    fn write_next(&mut self, input: &[u8]) -> io::Result<usize> {
+        let step = self
+            .steps
+            .pop_front()
+            .unwrap_or(WriteStep::Bytes(usize::MAX));
+        match step {
+            WriteStep::Bytes(maximum) => {
+                let count = maximum.min(input.len());
+                self.output.extend_from_slice(&input[..count]);
+                Ok(count)
+            }
+            WriteStep::Interrupted => Err(io::Error::from(io::ErrorKind::Interrupted)),
+            WriteStep::Error(kind) => Err(io::Error::from(kind)),
+            WriteStep::Zero => Ok(0),
+        }
+    }
+}
+
+impl Write for ScriptedWriter {
+    fn write(&mut self, input: &[u8]) -> io::Result<usize> {
+        self.write_next(input)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.flushes = self.flushes.saturating_add(1);
+        Ok(())
     }
 }
