@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$repo_root"
+
+version=$(python3 - <<'PY'
+import tomllib
+with open("Cargo.toml", "rb") as manifest:
+    print(tomllib.load(manifest)["workspace"]["package"]["version"])
+PY
+)
+
+package_target=${CARGO_TARGET_DIR:-"$repo_root/target"}
+if [[ "$package_target" != /* ]]; then
+  package_target="$repo_root/$package_target"
+fi
+export CARGO_TARGET_DIR="$package_target"
+
+package_tmp=$(mktemp -d "${TMPDIR:-/tmp}/bytecap-package-check.XXXXXX")
+trap 'rm -rf -- "$package_tmp"' EXIT
+
+cargo package --package bytecap --allow-dirty --locked --offline
+
+archive="$package_target/package/bytecap-$version.crate"
+archive_list="$package_tmp/archive-list.txt"
+tar -tzf "$archive" >"$archive_list"
+
+required=(
+  Cargo.toml
+  LICENSE
+  README.md
+  src/lib.rs
+)
+for path in "${required[@]}"; do
+  if ! grep -Fx "bytecap-$version/$path" "$archive_list" >/dev/null; then
+    echo "bytecap archive is missing $path" >&2
+    exit 1
+  fi
+done
+
+if grep -E '(^|/)(target|\.git|\.cargo)(/|$)' "$archive_list" >/dev/null; then
+  echo "bytecap archive contains repository or build state" >&2
+  exit 1
+fi
+
+tar -xzf "$archive" -C "$package_tmp"
+package_dir="$package_tmp/bytecap-$version"
+cmp LICENSE "$package_dir/LICENSE"
+cmp README.md "$package_dir/README.md"
+
+python3 - "$package_dir/Cargo.toml" "$version" <<'PY'
+import sys
+import tomllib
+
+path, expected_version = sys.argv[1:]
+with open(path, "rb") as manifest:
+    package = tomllib.load(manifest)["package"]
+expected = {
+    "name": "bytecap",
+    "version": expected_version,
+    "repository": "https://github.com/zsumz/bytecap",
+    "homepage": "https://github.com/zsumz/bytecap",
+    "documentation": "https://docs.rs/bytecap",
+    "license": "Apache-2.0",
+    "rust-version": "1.96",
+}
+for key, value in expected.items():
+    if package.get(key) != value:
+        raise SystemExit(f"packaged {key} drift: {package.get(key)!r}")
+PY
+
+cp Cargo.lock "$package_dir/Cargo.lock"
+cargo check \
+  --manifest-path "$package_dir/Cargo.toml" \
+  --all-targets \
+  --all-features \
+  --locked \
+  --offline \
+  --target-dir "$package_tmp/target"
