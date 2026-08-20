@@ -71,7 +71,7 @@ def check_workspace(checks: Checks) -> None:
     manifest = load_toml(ROOT / "Cargo.toml")
     workspace = manifest.get("workspace", {})
     expected_package = {
-        "version": "0.0.0",
+        "version": "0.0.1",
         "edition": "2024",
         "rust-version": "1.96",
         "authors": ["zsumz <shawn@zsumz.com>"],
@@ -176,7 +176,7 @@ def check_lockfile(checks: Checks) -> None:
         set(packages) == {"bytecap", "pin-project-lite", "tokio"},
         "lockfile package set drift",
     )
-    checks.require(packages.get("bytecap", {}).get("version") == "0.0.0", "root version drift")
+    checks.require(packages.get("bytecap", {}).get("version") == "0.0.1", "root version drift")
     checks.require(
         packages.get("bytecap", {}).get("dependencies") == ["tokio"],
         "root lockfile dependency drift",
