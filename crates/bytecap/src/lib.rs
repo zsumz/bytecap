@@ -21,6 +21,8 @@ mod budget_test;
 #[cfg(test)]
 mod buffer_test;
 #[cfg(test)]
+mod contract_matrix_test;
+#[cfg(test)]
 mod error_test;
 #[cfg(test)]
 mod io_contract_test;
